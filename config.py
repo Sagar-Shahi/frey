@@ -1,21 +1,21 @@
-"""Settings for SAGE. No secrets are stored here: the model runs locally."""
+"""Settings for Frey. No secrets are stored here: the model runs locally."""
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "database" / "sage.db"
+DB_PATH = BASE_DIR / "database" / "frey.db"
 UI_PATH = BASE_DIR / "interface" / "index.html"
 
 OLLAMA_URL = "http://127.0.0.1:11434"
-MODEL = os.environ.get("SAGE_MODEL", "llama3.2")
-WHISPER_MODEL = os.environ.get("SAGE_WHISPER", "base")
+MODEL = os.environ.get("FREY_MODEL", "llama3.2")
+WHISPER_MODEL = os.environ.get("FREY_WHISPER", "base")
 
 MAX_INPUT_CHARS = 4000
 HISTORY_TURNS = 20
 RECORD_SECONDS = 6
 
 SYSTEM_PROMPT = (
-    "You are SAGE, a helpful desktop assistant. Answer clearly and briefly. "
+    "You are Frey, a helpful desktop assistant. Answer clearly and briefly. "
     "You can chat, but you cannot control the computer yet, so never claim "
     "that you performed an action."
 )

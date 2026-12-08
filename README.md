@@ -1,4 +1,4 @@
-# SAGE
+# Frey
 
 A desktop AI assistant for Windows. It runs on your own computer.
 
@@ -31,7 +31,7 @@ python -m pytest
 ```
 
 ## Privacy
-Chats are stored unencrypted in `database/sage.db`, which Git ignores.
+Chats are stored unencrypted in `database/frey.db`, which Git ignores.
 Use **Clear chat** to delete them.
 
 ## Roadmap

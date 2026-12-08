@@ -36,7 +36,7 @@ class Api:
         if len(text) > self._max_chars:
             return {"error": f"Message is longer than {self._max_chars} characters."}
         if not self._busy.acquire(blocking=False):
-            return {"error": "SAGE is still answering."}
+            return {"error": "Frey is still answering."}
         try:
             generation = self._generation
             history = self._conversation.recent(self._history_turns)

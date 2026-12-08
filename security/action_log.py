@@ -1,4 +1,4 @@
-"""History of what SAGE did. Message text is never logged."""
+"""History of what Frey did. Message text is never logged."""
 import sqlite3
 from contextlib import closing
 
