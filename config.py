@@ -11,11 +11,27 @@ UI_PATH = BASE_DIR / "interface" / "index.html"
 OLLAMA_URL = "http://127.0.0.1:11434"
 MODEL = os.environ.get("FREY_MODEL", "llama3.2")
 CLOUD_MODEL = os.environ.get("FREY_CLOUD_MODEL")
-WHISPER_MODEL = os.environ.get("FREY_WHISPER", "base")
+WHISPER_MODEL = os.environ.get("FREY_WHISPER", "tiny.en")
 
 MAX_INPUT_CHARS = 4000
 HISTORY_TURNS = 20
-RECORD_SECONDS = 6
+
+VOICE_NAME = "en_US-amy-medium"
+VOICE_DIR = BASE_DIR / "voices"
+VOICE_PATH = VOICE_DIR / f"{VOICE_NAME}.onnx"
+
+
+def _number(name, default):
+    try:
+        return float(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+VOICE_SPEED = _number("FREY_VOICE_SPEED", 1.0)
+VOICE_VOLUME = _number("FREY_VOICE_VOLUME", 1.0)
+_mic = os.environ.get("FREY_MIC", "")
+MIC_DEVICE = int(_mic) if _mic.isdecimal() else None
 
 SYSTEM_PROMPT = (
     "You are Frey, a helpful desktop assistant. Answer clearly and briefly. "

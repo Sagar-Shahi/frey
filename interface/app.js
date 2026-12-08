@@ -48,7 +48,7 @@ $("form").addEventListener("submit", (event) => {
 });
 
 $("mic").addEventListener("click", async () => {
-  setBusy(true, "Listening for 6 seconds…");
+  setBusy(true, "Listening… pause when you finish.");
   const result = await window.pywebview.api.listen();
   if (result.text) $("text").value = result.text;
   setBusy(false, result.error || (result.text ? "Check the text, then press Send." : "Stopped."));

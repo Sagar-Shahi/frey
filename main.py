@@ -1,3 +1,4 @@
+import subprocess
 import sys
 
 import config
@@ -17,6 +18,16 @@ def main():
     if "--check" in sys.argv:
         from core import check
         sys.exit(0 if check.run() else 1)
+    if "--mics" in sys.argv:
+        from voice.audio_manager import microphones
+        for index, name in microphones():
+            print(index, name)
+        return
+    if "--setup-voice" in sys.argv:
+        config.VOICE_DIR.mkdir(exist_ok=True)
+        subprocess.run([sys.executable, "-m", "piper_tts.download_voices",
+                        config.VOICE_NAME, "--data-dir", str(config.VOICE_DIR)], check=True)
+        return
     if "--setup" in sys.argv:
         settings.setup(config.SETTINGS_PATH)
         return
@@ -32,8 +43,9 @@ def main():
     api = Api(
         build_brain(),
         Conversation(config.DB_PATH),
-        registry.register("listener", Listener(config.WHISPER_MODEL, config.RECORD_SECONDS)),
-        registry.register("speaker", Speaker()),
+        registry.register("listener", Listener(config.WHISPER_MODEL, config.MIC_DEVICE)),
+        registry.register("speaker", Speaker(
+            config.VOICE_PATH, config.VOICE_SPEED, config.VOICE_VOLUME)),
         action_log,
         Memory(config.DB_PATH),
         config.MAX_INPUT_CHARS,

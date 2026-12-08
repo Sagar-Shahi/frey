@@ -5,6 +5,7 @@ __pycache__/
 *.db
 *.log
 logs/
+voices/
 settings.json
 .pytest_cache/
 venv/

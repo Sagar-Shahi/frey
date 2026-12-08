@@ -2,7 +2,7 @@
 import importlib
 import sys
 
-PACKAGES = ("webview", "psutil", "keyring", "faster_whisper", "sounddevice", "numpy")
+PACKAGES = ("webview", "psutil", "keyring", "faster_whisper", "sounddevice", "numpy", "piper_tts")
 
 
 def run():

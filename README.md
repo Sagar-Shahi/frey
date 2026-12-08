@@ -9,8 +9,8 @@ A desktop AI assistant for Windows. It runs on your own computer.
 - The AI can read system status and top memory users (read-only)
 - Basic memory: `/remember <fact>`, `/memories`, `/forget <number>`
 - Error logging to `logs/frey.log` (no chat text)
-- Microphone input, transcribed on your computer
-- Female voice replies (Windows built-in voices)
+- Microphone input that stops when you stop talking, transcribed on your computer
+- Female AI voice (Piper, offline), with the Windows voice as backup
 - CPU, RAM, disk and battery monitoring
 - Emergency stop and action history
 
@@ -22,6 +22,7 @@ py -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
 python main.py --check
+python main.py --setup-voice
 python main.py --setup
 python main.py
 ```
@@ -34,6 +35,15 @@ run `ollama pull llama3.2`. A local model needs a fair amount of RAM.
 
 The first use of **Mic** downloads the speech model, so it needs internet once.
 If there is no voice, add a female voice in Windows Settings > Time & language > Speech.
+
+## Voice settings
+`--setup-voice` downloads the voice once. Press **Mic** while FREY is talking to
+interrupt it. Optional environment variables: `FREY_VOICE_SPEED` (0.5 to 2),
+`FREY_VOICE_VOLUME` (0 to 1), `FREY_MIC` (a number from `python main.py --mics`),
+`FREY_WHISPER` (`base.en` is more accurate but slower).
+
+Piper is licensed GPL-3.0-or-later and each voice has its own licence. Check
+both before distributing FREY.
 
 ## Tests
 ```

@@ -14,6 +14,8 @@ from memory.store import Memory
 from core.settings import check_url
 from security.action_log import ActionLog
 from system.monitor import snapshot
+from voice.speaker import Speaker
+from voice.speech_processor import SilenceDetector, clean_for_speech
 
 
 class FakeOllama(BaseHTTPRequestHandler):
@@ -169,3 +171,41 @@ def test_failing_module_does_not_block_others():
     events.subscribe("x", stopped.append)
     events.publish("x", "event")
     assert stopped == ["good", "event"]
+
+
+def blocks_until_done(levels):
+    detector = SilenceDetector(0.1)
+    for count, level in enumerate(levels, 1):
+        if detector.done(level):
+            return count, detector.heard
+    return None, detector.heard
+
+
+def test_recording_stops_after_pause():
+    count, heard = blocks_until_done([0.001] * 5 + [0.2] * 10 + [0.001] * 40)
+    assert heard and 26 <= count <= 28
+
+
+def test_recording_gives_up_on_silence_and_has_a_limit():
+    count, heard = blocks_until_done([0.001] * 100)
+    assert not heard and 49 <= count <= 51
+    assert blocks_until_done([0.2] * 300)[0] <= 201
+
+
+def test_markdown_not_spoken():
+    assert clean_for_speech("**Hi** see https://x.y/z") == "Hi see link"
+
+
+def test_stop_interrupts_piper(tmp_path):
+    voice = tmp_path / "v.onnx"
+    voice.write_text("")
+    speaker = Speaker(voice)
+    seen = []
+
+    def fake(text, ticket):
+        speaker.stop()
+        seen.append(ticket != speaker._ticket)
+
+    speaker._piper = fake
+    speaker.say("hello")
+    assert seen == [True]
