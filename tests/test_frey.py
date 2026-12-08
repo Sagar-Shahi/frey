@@ -7,6 +7,9 @@ import pytest
 from core.api import Api
 from core.brain import Brain, BrainError
 from core.conversation import Conversation
+from core.events import Events
+from core import intent, tools
+from core.registry import Registry
 from memory.store import Memory
 from core.settings import check_url
 from security.action_log import ActionLog
@@ -37,7 +40,7 @@ def api(tmp_path):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     brain = Brain(f"http://127.0.0.1:{server.server_port}", "test", "system")
     db = tmp_path / "t.db"
-    yield Api(brain, Conversation(db), Silent(), Silent(), ActionLog(db), Memory(db), 100, 20)
+    yield Api(brain, Conversation(db), Silent(), Silent(), ActionLog(db), Memory(db), 100, 20, Events(), Registry())
     server.shutdown()
 
 
@@ -108,3 +111,61 @@ def test_cloud_format_and_redirect_refused():
 def test_unencrypted_remote_address_rejected():
     with pytest.raises(ValueError):
         check_url("http://example.com/v1")
+
+
+@pytest.mark.parametrize("cloud", [True, False])
+def test_tool_calling(cloud):
+    sent = []
+
+    class Model(BaseHTTPRequestHandler):
+        def do_POST(self):
+            sent.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            if len(sent) == 1:
+                message = {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": "1", "function": {"name": "get_system_status", "arguments": "{}"}}]}
+            else:
+                message = {"content": "done"}
+            data = {"choices": [{"message": message}]} if cloud else {"message": message}
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps(data).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Model)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    assert Brain(url, "m", "s", api_key="k" if cloud else None).reply([]) == "done"
+    result = sent[1]["messages"][-1]
+    assert result["role"] == "tool" and "cpu" in json.loads(result["content"])
+    server.shutdown()
+
+
+def test_unknown_tool_refused():
+    assert tools.run("delete_everything") == {"error": "unknown tool"}
+
+
+def test_intent_and_local_report(api):
+    assert intent.detect("Frey, check my laptop.") == "system_status"
+    assert intent.detect("how do I check my laptop battery?") == "chat"
+    assert "RAM:" in api.send("check my laptop")["reply"]
+
+
+def test_failing_module_does_not_block_others():
+    stopped = []
+
+    class Good:
+        def stop(self): stopped.append("good")
+
+    class Bad:
+        def stop(self): raise RuntimeError
+
+    registry, events = Registry(), Events()
+    registry.register("good", Good())
+    registry.register("bad", Bad())
+    registry.stop_all()
+    events.subscribe("x", lambda _: 1 / 0)
+    events.subscribe("x", stopped.append)
+    events.publish("x", "event")
+    assert stopped == ["good", "event"]

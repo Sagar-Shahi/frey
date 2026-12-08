@@ -3,6 +3,10 @@ import json
 import urllib.error
 import urllib.request
 
+from core import tools
+
+MAX_TOOL_ROUNDS = 3
+
 
 class BrainError(Exception):
     pass
@@ -36,27 +40,56 @@ class Brain:
         system = self._system
         if memories:
             system += "\nFacts the user asked you to remember:\n- " + "\n- ".join(memories)
-        body = json.dumps({
-            "model": self._model,
-            "stream": False,
-            "messages": [{"role": "system", "content": system}, *history],
-        }).encode()
-        request = urllib.request.Request(self._url, body, self._headers)
+        messages = [{"role": "system", "content": system}, *history]
+        offer_tools = True
+        rounds = 0
+        while True:
+            payload = {"model": self._model, "stream": False, "messages": messages}
+            if offer_tools and rounds < MAX_TOOL_ROUNDS:
+                payload["tools"] = tools.schemas()
+            try:
+                message = self._post(payload)
+            except urllib.error.HTTPError as error:
+                # Some models reject tools: try once more as plain chat.
+                if error.code == 400 and "tools" in payload and rounds == 0:
+                    offer_tools = False
+                    continue
+                raise BrainError(self._explain(error.code)) from error
+            calls = message.get("tool_calls")
+            if not calls or "tools" not in payload:
+                break
+            rounds += 1
+            messages.append(message)
+            try:
+                for call in calls:
+                    result = {"role": "tool",
+                              "content": json.dumps(tools.run(call["function"]["name"]))}
+                    if self._cloud:
+                        result["tool_call_id"] = call["id"]
+                    messages.append(result)
+            except (KeyError, TypeError) as error:
+                raise BrainError("The AI sent an unreadable reply.") from error
+        text = (message.get("content") or "")
+        if not isinstance(text, str) or not text.strip():
+            raise BrainError("The model returned an empty reply.")
+        return text.strip()
+
+    def _post(self, payload):
+        request = urllib.request.Request(self._url, json.dumps(payload).encode(), self._headers)
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
                 data = json.load(response)
             message = data["choices"][0]["message"] if self._cloud else data["message"]
-            text = message["content"].strip()
-        except urllib.error.HTTPError as error:
-            raise BrainError(self._explain(error.code)) from error
+            if not isinstance(message, dict):
+                raise TypeError
+            return message
+        except urllib.error.HTTPError:
+            raise
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             name = "the AI service" if self._cloud else "Ollama"
             raise BrainError(f"Cannot reach {name}. Check that it is running and you are connected.") from error
-        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+        except (ValueError, KeyError, IndexError, TypeError) as error:
             raise BrainError("The AI sent an unreadable reply.") from error
-        if not text:
-            raise BrainError("The model returned an empty reply.")
-        return text
 
     def _explain(self, code):
         if code in (401, 403):

@@ -5,6 +5,8 @@ A desktop AI assistant for Windows. It runs on your own computer.
 ## Features
 - Desktop chat interface
 - Cloud AI (any OpenAI-compatible API) or a local Ollama model
+- Say "check my laptop" for an instant local report
+- The AI can read system status and top memory users (read-only)
 - Basic memory: `/remember <fact>`, `/memories`, `/forget <number>`
 - Error logging to `logs/frey.log` (no chat text)
 - Microphone input, transcribed on your computer
@@ -43,6 +45,7 @@ python -m pytest
 Chats are stored unencrypted in `database/frey.db`, which Git ignores.
 Use **Clear chat** to delete them. Saved memories stay until you `/forget` them.
 With a cloud model, your messages, recent history and memories are sent to that provider.
+If the AI uses a system tool, those readings and program names are sent too.
 
 ## Roadmap
 - [x] Foundation, chat, basic voice, basic monitoring
