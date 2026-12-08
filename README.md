@@ -1,4 +1,4 @@
-# Frey
+# FREY AI
 
 A desktop AI assistant for Windows. It runs on your own computer.
 
@@ -16,9 +16,10 @@ A desktop AI assistant for Windows. It runs on your own computer.
 In this folder:
 
 ```
-py -m venv .venv
-.venv\Scripts\activate
+py -m venv venv
+venv\Scripts\activate
 pip install -r requirements.txt
+python main.py --check
 python main.py --setup
 python main.py
 ```

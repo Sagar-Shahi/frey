@@ -7,7 +7,7 @@ import pytest
 from core.api import Api
 from core.brain import Brain, BrainError
 from core.conversation import Conversation
-from core.memory import Memory
+from memory.store import Memory
 from core.settings import check_url
 from security.action_log import ActionLog
 from system.monitor import snapshot

@@ -7,7 +7,7 @@ from core import settings
 from core.api import Api
 from core.brain import Brain
 from core.conversation import Conversation
-from core.memory import Memory
+from memory.store import Memory
 from security.action_log import ActionLog
 from voice.listener import Listener
 from voice.speaker import Speaker
@@ -24,6 +24,9 @@ def build_brain():
 
 
 def main():
+    if "--check" in sys.argv:
+        from core import check
+        sys.exit(0 if check.run() else 1)
     if "--setup" in sys.argv:
         settings.setup(config.SETTINGS_PATH)
         return
