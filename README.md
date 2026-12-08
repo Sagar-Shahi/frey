@@ -4,22 +4,30 @@ A desktop AI assistant for Windows. It runs on your own computer.
 
 ## Features
 - Desktop chat interface
-- Local AI model through Ollama (no API key)
+- Cloud AI (any OpenAI-compatible API) or a local Ollama model
+- Basic memory: `/remember <fact>`, `/memories`, `/forget <number>`
+- Error logging to `logs/frey.log` (no chat text)
 - Microphone input, transcribed on your computer
 - Female voice replies (Windows built-in voices)
 - CPU, RAM, disk and battery monitoring
 - Emergency stop and action history
 
 ## Setup (Windows, Python 3.11 or 3.12)
-1. Install [Ollama](https://ollama.com), then run `ollama pull llama3.2`
-2. In this folder:
+In this folder:
 
 ```
 py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+python main.py --setup
 python main.py
 ```
+
+`--setup` asks for your provider's API address, model name and key. The key is
+kept in Windows Credential Manager, never in a project file.
+
+To run offline instead, skip `--setup`, install [Ollama](https://ollama.com) and
+run `ollama pull llama3.2`. A local model needs a fair amount of RAM.
 
 The first use of **Mic** downloads the speech model, so it needs internet once.
 If there is no voice, add a female voice in Windows Settings > Time & language > Speech.
@@ -32,7 +40,8 @@ python -m pytest
 
 ## Privacy
 Chats are stored unencrypted in `database/frey.db`, which Git ignores.
-Use **Clear chat** to delete them.
+Use **Clear chat** to delete them. Saved memories stay until you `/forget` them.
+With a cloud model, your messages, recent history and memories are sent to that provider.
 
 ## Roadmap
 - [x] Foundation, chat, basic voice, basic monitoring

@@ -7,6 +7,8 @@ import pytest
 from core.api import Api
 from core.brain import Brain, BrainError
 from core.conversation import Conversation
+from core.memory import Memory
+from core.settings import check_url
 from security.action_log import ActionLog
 from system.monitor import snapshot
 
@@ -35,7 +37,7 @@ def api(tmp_path):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     brain = Brain(f"http://127.0.0.1:{server.server_port}", "test", "system")
     db = tmp_path / "t.db"
-    yield Api(brain, Conversation(db), Silent(), Silent(), ActionLog(db), 100, 20)
+    yield Api(brain, Conversation(db), Silent(), Silent(), ActionLog(db), Memory(db), 100, 20)
     server.shutdown()
 
 
@@ -63,3 +65,46 @@ def test_offline_model_gives_clear_error():
 def test_stats_in_range():
     stats = snapshot()
     assert all(0 <= stats[k] <= 100 for k in ("cpu", "ram", "disk"))
+
+
+def test_memory_commands(api):
+    assert "remember" in api.send("/remember I like tea")["reply"]
+    assert api.send("/memories")["reply"] == "1. I like tea"
+    assert "did not save" in api.send("/remember my password is abc")["reply"]
+    api.send("/forget 1")
+    assert api.send("/memories")["reply"] == "Nothing saved yet."
+
+
+def test_cloud_format_and_redirect_refused():
+    seen = []
+
+    class Cloud(BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append((self.path, self.headers["Authorization"]))
+            self.rfile.read(int(self.headers["Content-Length"]))
+            if self.path.startswith("/moved"):
+                self.send_response(302)
+                self.send_header("Location", "/elsewhere")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"choices":[{"message":{"content":"ok"}}]}')
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Cloud)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    assert Brain(base + "/v1", "m", "s", api_key="k").reply([]) == "ok"
+    assert seen[0] == ("/v1/chat/completions", "Bearer k")
+    with pytest.raises(BrainError):
+        Brain(base + "/moved", "m", "s", api_key="k").reply([])
+    assert len(seen) == 2
+    server.shutdown()
+
+
+def test_unencrypted_remote_address_rejected():
+    with pytest.raises(ValueError):
+        check_url("http://example.com/v1")

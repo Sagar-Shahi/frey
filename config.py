@@ -1,9 +1,11 @@
-"""Settings for Frey. No secrets are stored here: the model runs locally."""
+"""Settings for Frey. No secrets are stored here."""
 import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = BASE_DIR / "database" / "frey.db"
+SETTINGS_PATH = BASE_DIR / "settings.json"
+LOG_PATH = BASE_DIR / "logs" / "frey.log"
 UI_PATH = BASE_DIR / "interface" / "index.html"
 
 OLLAMA_URL = "http://127.0.0.1:11434"

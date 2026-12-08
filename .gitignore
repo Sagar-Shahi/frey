@@ -4,4 +4,6 @@ __pycache__/
 .env
 *.db
 *.log
+logs/
+settings.json
 .pytest_cache/
