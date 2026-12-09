@@ -54,7 +54,7 @@ class Brain:
                 if error.code == 400 and "tools" in payload and rounds == 0:
                     offer_tools = False
                     continue
-                raise BrainError(self._explain(error.code)) from error
+                raise BrainError(self._explain(error.code, self._reason(error))) from error
             calls = message.get("tool_calls")
             if not calls or "tools" not in payload:
                 break
@@ -91,7 +91,20 @@ class Brain:
         except (ValueError, KeyError, IndexError, TypeError) as error:
             raise BrainError("The AI sent an unreadable reply.") from error
 
-    def _explain(self, code):
+    @staticmethod
+    def _reason(error):
+        """The provider's own explanation, shortened. Never includes our request."""
+        try:
+            data = json.loads(error.read(4000))
+            data = data[0] if isinstance(data, list) and data else data
+            message = data["error"]["message"] if isinstance(data, dict) else ""
+            return " ".join(str(message).split())[:200]
+        except Exception:
+            return ""
+
+    def _explain(self, code, reason=""):
+        if code == 400:
+            return "The AI service rejected the request (400)" + (f": {reason}" if reason else ".")
         if code in (401, 403):
             return "The API key was rejected. Run: python main.py --setup"
         if code == 429:
